@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# kg: run a `kaggle` CLI command as one of several Kaggle accounts.
+#   kg <account> <kaggle args...>   e.g. kg acc1 kernels status me/my-kernel
+#   kg --all <kaggle args...>       run on every account, one after another
+#   kg --list                       list accounts (name -> Kaggle username)
+#
+# How: the kaggle CLI reads $KAGGLE_CONFIG_DIR/kaggle.json ({"username","key"}).
+# Each account keeps its own kaggle.json in $KAGGLE_ACCOUNTS_DIR/<account>/
+# (default ~/.kaggle-accounts), and kg sets KAGGLE_CONFIG_DIR for that one command only.
+set -euo pipefail
+
+ROOT="${KAGGLE_ACCOUNTS_DIR:-$HOME/.kaggle-accounts}"
+
+accounts() { for f in "$ROOT"/*/kaggle.json; do [ -f "$f" ] && basename "$(dirname "$f")"; done; }
+
+run_as() {
+  local acc="$1"; shift
+  local dir="$ROOT/$acc" json="$ROOT/$acc/kaggle.json"
+  [ -f "$json" ] || { echo "kg: $json not found (see README: one legacy API token per account)" >&2; return 1; }
+  [ "$(stat -c %a "$json")" = 600 ] || echo "kg: warning: $json is not chmod 600" >&2
+  KAGGLE_CONFIG_DIR="$dir" kaggle "$@"
+}
+
+case "${1:-}" in
+  ""|-h|--help) sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
+  --list)
+    for a in $(accounts); do
+      printf '%s\t%s\n' "$a" "$(sed -n 's/.*"username" *: *"\([^"]*\)".*/\1/p' "$ROOT/$a/kaggle.json")"
+    done ;;
+  --all)
+    shift; [ $# -gt 0 ] || { echo "usage: kg --all <kaggle args...>" >&2; exit 1; }
+    for a in $(accounts); do echo "== $a =="; run_as "$a" "$@" || true; done ;;
+  *)
+    [ $# -ge 2 ] || { echo "usage: kg <account> <kaggle args...>" >&2; exit 1; }
+    acc="$1"; shift
+    run_as "$acc" "$@" ;;
+esac
