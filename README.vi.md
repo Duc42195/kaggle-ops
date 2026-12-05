@@ -1,4 +1,4 @@
-# kaggle-multi-account
+# Kaggle ops
 
 Chạy `kaggle` CLI chính thức dưới nhiều tài khoản Kaggle, kèm vài helper nhỏ để đẩy code lên kernel
 Kaggle. [English](README.md)
