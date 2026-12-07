@@ -7,6 +7,7 @@ code to Kaggle kernels. [Tiếng Việt](README.vi.md)
 - `kaggle_ops/build_notebook.py`: turns local files into a kernel (`.ipynb` + `kernel-metadata.json`).
 - `kaggle_ops/check_sources.py`: finds local modules you forgot to embed, before you spend GPU time.
 - `kaggle_ops/fetch_output.py`: downloads kernel output through the REST API when `kernels output` is broken.
+- `kaggle_ops/watch.py`: polls a kernel's status and messages a Claude Code session when it finishes.
 - `kaggle_ops/cells.py`: notebook cell that locates a mounted dataset (Kaggle changed the mount path once).
 
 Requires Python 3.9+, `pip install kaggle`, and `curl` (only for `fetch_output.py`).
@@ -62,6 +63,18 @@ Other commands you will use: `datasets create -p DIR -r zip`, `datasets version 
 
 The builder embeds each file with `%%writefile`, because a kernel has no internet and no git. Files
 are written flat by basename. It sets `enable_internet: false`, a private kernel, and a T4 when `--gpu`.
+
+### Watching a run and notifying Claude Code
+
+```bash
+python -m kaggle_ops.watch --account acc1 --kernel <user>/hello-job --session <claude-session-id>
+```
+
+It polls `kaggle kernels status` (default every 5 min) and, on COMPLETE / ERROR / CANCEL_ACKNOWLEDGED,
+runs `claude -p --resume <session-id> "<message>"`. That appends the message to the session on disk.
+An interactive terminal already open on that session does not show it live. Find the session id with
+`claude --resume` or in `~/.claude/projects/`. The status regex is unverified against real CLI output;
+run `kaggle kernels status` once and check it first.
 
 ## 3. Kaggle limits and environment (observed, 2025-11 to 2026-12; Kaggle can change them)
 

@@ -7,6 +7,7 @@ Kaggle. [English](README.md)
 - `kaggle_ops/build_notebook.py`: biến file local thành kernel (`.ipynb` + `kernel-metadata.json`).
 - `kaggle_ops/check_sources.py`: tìm module local bị quên nhúng, trước khi tốn giờ GPU.
 - `kaggle_ops/fetch_output.py`: tải output kernel qua REST API khi `kernels output` bị lỗi.
+- `kaggle_ops/watch.py`: theo dõi trạng thái kernel và nhắn cho session Claude Code khi kết thúc.
 - `kaggle_ops/cells.py`: cell notebook tìm thư mục dataset đã mount (Kaggle từng đổi đường dẫn mount).
 
 Cần Python 3.9+, `pip install kaggle`, và `curl` (chỉ cho `fetch_output.py`).
@@ -62,6 +63,17 @@ Lệnh khác hay dùng: `datasets create -p DIR -r zip`, `datasets version -p DI
 
 Builder nhúng từng file bằng `%%writefile`, vì kernel không có internet và không có git. File được
 ghi phẳng theo tên. Metadata đặt `enable_internet: false`, kernel private, và T4 khi có `--gpu`.
+
+### Theo dõi một lần chạy và báo cho Claude Code
+
+```bash
+python -m kaggle_ops.watch --account acc1 --kernel <user>/hello-job --session <claude-session-id>
+```
+
+Lệnh hỏi `kaggle kernels status` (mặc định mỗi 5 phút). Khi COMPLETE / ERROR / CANCEL_ACKNOWLEDGED, nó chạy
+`claude -p --resume <session-id> "<tin nhắn>"`, tức là thêm tin nhắn vào session trên đĩa. Terminal đang mở
+session đó không hiển thị ngay. Tìm session id bằng `claude --resume` hoặc trong `~/.claude/projects/`.
+Regex trạng thái chưa kiểm chứng với output thật của CLI; hãy chạy `kaggle kernels status` một lần để kiểm tra trước.
 
 ## 3. Giới hạn và môi trường Kaggle (đo được 2025-11 đến 2026-12; Kaggle có thể đổi)
 
