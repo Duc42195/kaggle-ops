@@ -42,7 +42,7 @@ def kaggle_status(account: str, kernel: str) -> str | None:
 
 def notify(session: str, text: str) -> None:
     # argv list, no shell: the message text cannot inject shell syntax
-    subprocess.run(["claude", "-p", "--resume", session, text], check=True)
+    subprocess.run(["claude", "-p", "--resume", session, text], check=True, stdin=subprocess.DEVNULL)
 
 
 def main() -> None:
@@ -62,9 +62,8 @@ def main() -> None:
             print(f"[watch] {a.kernel}: {status}", flush=True)
             last = status
         if status in TERMINAL:
-            notify(a.session, f"Kaggle kernel {a.kernel} (account {a.account}) finished with status {status}. "
-                              f"Fetch output with: kaggle kernels output {a.kernel} -p <dir>, "
-                              f"or read the log on the kernel's web page.")
+            notify(a.session, f"[automatic notice] Kaggle kernel {a.kernel} (account {a.account}) "
+                              f"finished with status {status}. This is information only; take no action unless the user asks.")
             return
         time.sleep(a.interval)
     notify(a.session, f"Stopped watching {a.kernel} (account {a.account}) after {a.max_hours} h; "
